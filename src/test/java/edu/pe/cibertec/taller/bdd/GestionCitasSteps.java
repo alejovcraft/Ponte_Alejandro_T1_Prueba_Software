@@ -50,6 +50,8 @@ public class GestionCitasSteps {
 		servicioNotificaciones = mock(ServicioNotificaciones.class);
 		servicioCitas = new ServicioCitasImpl(repositorioMecanicos, repositorioCitas,
 				proveedorFechaHora, servicioNotificaciones);
+		
+		when(proveedorFechaHora.ahora()).thenReturn(LocalDateTime.of(2026, 9, 16, 8, 0));
 	}
 
 	@Given("un mecanico {string} tiene una cita programada el dia {string} de 10:00 a 12:00")
