@@ -119,28 +119,86 @@ class ServicioCitasImplTest {
 	}
 
 	@Test
-	@DisplayName("Un servicio pesado a las 15:00 se rechaza con HorarioNoPermitidoException")
-	void agendarServicioPesadoEnLaTarde() {
+	@DisplayName("Un servicio pesado a las 07:00 se rechaza con HorarioNoPermitidoException")
+	void agendarServicioPesado_0700_Falla() {
 		// Arrange
-		// TODO
+		LocalDateTime fechaHora = LocalDateTime.of(2026, 9, MI_DIA, 7, 0);
+
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre(MI_MECANICO);
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		org.mockito.Mockito.when(repositorioMecanicos.findById(1L)).thenReturn(java.util.Optional.of(mecanico));
 
 		// Act y Assert
-		// TODO
+		org.junit.jupiter.api.Assertions.assertThrows(
+				edu.pe.cibertec.taller.excepcion.HorarioNoPermitidoException.class, () -> {
+					servicioCitas.agendarCita(1L, MI_PLACA,TipoServicio.REPARACION_MOTOR, fechaHora );
+				});
 	}
 
 	@Test
-	@DisplayName("Un servicio pesado a las 09:00 se acepta y se guarda")
-	void agendarServicioPesadoEnLaManana() {
+	@DisplayName("Un servicio pesado a las 08:00 se acepta y se guarda")
+	void agendarServicioPesado_0800_Pasa() {
 		// Arrange
-		// TODO
+		LocalDateTime fechaHora = LocalDateTime.of(2026, 9, MI_DIA, 8, 0);
+
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre(MI_MECANICO);
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		org.mockito.Mockito.when(repositorioMecanicos.findById(1L)).thenReturn(java.util.Optional.of(mecanico));
+		org.mockito.Mockito.when(repositorioCitas.save(org.mockito.ArgumentMatchers.any())).thenAnswer(i -> i.getArguments()[0]);
 
 		// Act
-		// TODO
+		var resultado = servicioCitas.agendarCita(1L, MI_PLACA, TipoServicio.REPARACION_MOTOR, fechaHora);
 
 		// Assert
-		// TODO
+		org.junit.jupiter.api.Assertions.assertEquals(EstadoCita.PROGRAMADA, resultado.getEstado());
 	}
 
+	@Test
+	@DisplayName("Un servicio pesado a las 11:00 se acepta y se guarda")
+	void agendarServicioPesado_1100_Pasa() {
+		// Arrange
+		LocalDateTime fechaHora = LocalDateTime.of(2026, 9, MI_DIA, 11, 0);
+
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre(MI_MECANICO);
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		org.mockito.Mockito.when(repositorioMecanicos.findById(1L)).thenReturn(java.util.Optional.of(mecanico));
+		org.mockito.Mockito.when(repositorioCitas.save(org.mockito.ArgumentMatchers.any())).thenAnswer(i -> i.getArguments()[0]);
+
+		// Act
+		var resultado = servicioCitas.agendarCita(1L, MI_PLACA, TipoServicio.REPARACION_MOTOR, fechaHora);
+
+		// Assert
+		org.junit.jupiter.api.Assertions.assertEquals(EstadoCita.PROGRAMADA, resultado.getEstado());
+	}
+
+	@Test
+	@DisplayName("Un servicio pesado a las 12:00 se rechaza con HorarioNoPermitidoException")
+	void agendarServicioPesado_1200_Falla() {
+		// Arrange
+		LocalDateTime fechaHora = LocalDateTime.of(2026, 9, MI_DIA, 12, 0);
+
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre(MI_MECANICO);
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		org.mockito.Mockito.when(repositorioMecanicos.findById(1L)).thenReturn(java.util.Optional.of(mecanico));
+
+		// Act y Assert
+		org.junit.jupiter.api.Assertions.assertThrows(
+				edu.pe.cibertec.taller.excepcion.HorarioNoPermitidoException.class, () -> {
+					servicioCitas.agendarCita(1L, MI_PLACA, TipoServicio.REPARACION_MOTOR, fechaHora);
+				});
+	}
 	@Test
 	@DisplayName("Agendar en una fecha del pasado lanza FechaInvalidaException")
 	void agendarConFechaEnElPasado() {
