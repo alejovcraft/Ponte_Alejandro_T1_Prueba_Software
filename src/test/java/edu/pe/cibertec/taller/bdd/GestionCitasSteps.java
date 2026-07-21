@@ -58,25 +58,18 @@ public class GestionCitasSteps {
 	public void un_mecanico_tiene_una_cita_programada(String nombre, String dia) {
 		mecanicoOcupado.setId(1L);
 		mecanicoOcupado.setNombre(nombre);
-		mecanicoOcupado.setEspecialidad(TipoServicio.MANTENIMIENTO_LIGERO);
+		mecanicoOcupado.setEspecialidad(TipoServicio.REPARACION_MOTOR);
 
-		Cita cita10 = new Cita();
-		cita10.setId(100L);
-		cita10.setEstado(EstadoCita.PROGRAMADA);
-		cita10.setFechaHoraInicio(fechaHora10);
-		cita10.setTipoServicio(TipoServicio.MANTENIMIENTO_LIGERO);
-
-		Cita cita11 = new Cita();
-		cita11.setId(101L);
-		cita11.setEstado(EstadoCita.PROGRAMADA);
-		cita11.setFechaHoraInicio(fechaHora11);
-		cita11.setTipoServicio(TipoServicio.MANTENIMIENTO_LIGERO);
+		// Creamos la cita que ocupa estrictamente de 10:00 a 12:00
+		Cita citaExistente = new Cita();
+		citaExistente.setId(100L);
+		citaExistente.setEstado(EstadoCita.PROGRAMADA);
+		citaExistente.setFechaHoraInicio(fechaHora10);
+		citaExistente.setTipoServicio(TipoServicio.REPARACION_MOTOR); // Servicio pesado/largo
 
 		when(repositorioMecanicos.findById(1L)).thenReturn(Optional.of(mecanicoOcupado));
-
-		
 		when(repositorioCitas.findByMecanicoIdAndEstado(1L, EstadoCita.PROGRAMADA))
-				.thenReturn(List.of(cita10, cita11));
+				.thenReturn(List.of(citaExistente));
 	}
 
 	@Given("que existe otro mecanico disponible")
