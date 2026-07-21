@@ -50,7 +50,7 @@ public class GestionCitasSteps {
 		servicioNotificaciones = mock(ServicioNotificaciones.class);
 		servicioCitas = new ServicioCitasImpl(repositorioMecanicos, repositorioCitas,
 				proveedorFechaHora, servicioNotificaciones);
-		
+
 		when(proveedorFechaHora.ahora()).thenReturn(LocalDateTime.of(2026, 9, 16, 8, 0));
 	}
 
@@ -60,15 +60,23 @@ public class GestionCitasSteps {
 		mecanicoOcupado.setNombre(nombre);
 		mecanicoOcupado.setEspecialidad(TipoServicio.MANTENIMIENTO_LIGERO);
 
-		Cita citaExistente = new Cita();
-		citaExistente.setId(100L);
-		citaExistente.setEstado(EstadoCita.PROGRAMADA);
-		citaExistente.setFechaHoraInicio(fechaHora10);
-		citaExistente.setTipoServicio(TipoServicio.MANTENIMIENTO_LIGERO);
+		Cita cita10 = new Cita();
+		cita10.setId(100L);
+		cita10.setEstado(EstadoCita.PROGRAMADA);
+		cita10.setFechaHoraInicio(fechaHora10);
+		cita10.setTipoServicio(TipoServicio.MANTENIMIENTO_LIGERO);
+
+		Cita cita11 = new Cita();
+		cita11.setId(101L);
+		cita11.setEstado(EstadoCita.PROGRAMADA);
+		cita11.setFechaHoraInicio(fechaHora11);
+		cita11.setTipoServicio(TipoServicio.MANTENIMIENTO_LIGERO);
 
 		when(repositorioMecanicos.findById(1L)).thenReturn(Optional.of(mecanicoOcupado));
+
+		
 		when(repositorioCitas.findByMecanicoIdAndEstado(1L, EstadoCita.PROGRAMADA))
-				.thenReturn(List.of(citaExistente));
+				.thenReturn(List.of(cita10, cita11));
 	}
 
 	@Given("que existe otro mecanico disponible")
