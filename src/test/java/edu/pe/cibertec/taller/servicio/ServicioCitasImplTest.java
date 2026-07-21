@@ -233,16 +233,31 @@ class ServicioCitasImplTest {
 	}
 
 	@Test
-	@DisplayName("Cancelar con 24 horas o mas de anticipacion no genera penalidad")
+	@DisplayName("Cancelar con exactamente 24 horas de anticipacion no genera penalidad")
 	void cancelarConAnticipacionSuficiente() {
 		// Arrange
-		// TODO
+		LocalDateTime fechaHoraCita = LocalDateTime.of(2026, 9, MI_DIA, 10, 0);
+
+		// Simulamos que el reloj actual marca exactamente 24 horas antes (DÍA - 1 a las 10:00)
+		LocalDateTime ahora = LocalDateTime.of(2026, 9, MI_DIA - 1, 10, 0);
+		when(proveedorFechaHora.ahora()).thenReturn(ahora);
+
+		Cita cita = new Cita();
+		cita.setId(1L);
+		cita.setEstado(EstadoCita.PROGRAMADA);
+		cita.setFechaHoraInicio(fechaHoraCita);
+		cita.setTipoServicio(TipoServicio.CAMBIO_ACEITE);
+
+		when(repositorioCitas.findById(1L)).thenReturn(Optional.of(cita));
 
 		// Act
-		// TODO
+		var resultado = servicioCitas.cancelarCita(1L);
 
 		// Assert
-		// TODO: penalidad 0, estado CANCELADA, notificacion
+		// Afirma la penalidad (0), el estado CANCELADA y que se notificó la cancelación
+		assertEquals(0.0, resultado.getMontoPenalidad());
+		assertEquals(EstadoCita.CANCELADA, cita.getEstado());
+		verify(servicioNotificaciones, times(1)).notificarCitaCancelada(cita);
 	}
 
 	@Test
@@ -250,12 +265,24 @@ class ServicioCitasImplTest {
 	void cancelarConAvisoTardio() {
 		// Arrange
 		// TODO
+		LocalDateTime fechaHoraCita = LocalDateTime.of(2026, 9, MI_DIA, 10, 0);
 
+		LocalDateTime ahora = LocalDateTime.of(2026, 9, MI_DIA, 8, 0);
+		when(proveedorFechaHora.ahora()).thenReturn(ahora);
+
+		Cita cita = new Cita();
+		cita.setId(1L);
+		cita.setEstado(EstadoCita.PROGRAMADA);
+		cita.setFechaHoraInicio(fechaHoraCita);
+		cita.setTipoServicio(TipoServicio.CAMBIO_ACEITE);
+
+		when(repositorioCitas.findById(1L)).thenReturn(Optional.of(cita));
 		// Act
 		// TODO
-
+		var resultado = servicioCitas.cancelarCita(1L);
 		// Assert
 		// TODO
+		assertEquals(50.0, resultado.getMontoPenalidad());
 	}
 
 	@Test
@@ -263,7 +290,6 @@ class ServicioCitasImplTest {
 	void cancelarCitaInexistente() {
 		// Arrange
 		// TODO
-
 		// Act y Assert
 		// TODO
 	}
@@ -273,9 +299,17 @@ class ServicioCitasImplTest {
 	void cancelarCitaYaCancelada() {
 		// Arrange
 		// TODO
+		Cita cita = new Cita();
+		cita.setId(1L);
 
+		cita.setEstado(EstadoCita.ATENDIDA);
+
+		when(repositorioCitas.findById(1L)).thenReturn(Optional.of(cita));
 		// Act y Assert
 		// TODO
+		assertThrows(edu.pe.cibertec.taller.excepcion.CitaNoCancelableException.class, () -> {
+			servicioCitas.cancelarCita(1L);
+		});
 	}
 
 	@Test
