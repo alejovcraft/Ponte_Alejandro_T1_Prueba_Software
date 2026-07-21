@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 public class GestionCitasSteps {
@@ -36,11 +37,13 @@ public class GestionCitasSteps {
 	private Exception excepcionCapturada;
 	private Cita citaResultado;
 
-	private Mecanico mecanicoOcupado = new Mecanico();
-	private Mecanico mecanicoLibre = new Mecanico();
-	private LocalDateTime fechaHora10 = LocalDateTime.of(2026, 9, 17, 10, 0);
-	private LocalDateTime fechaHora11 = LocalDateTime.of(2026, 9, 17, 11, 0);
-	private LocalDateTime fechaHora12 = LocalDateTime.of(2026, 9, 17, 12, 0);
+	private Mecanico mecanicoOcupado;
+	private Mecanico mecanicoLibre;
+
+	private final int MI_DIA = 17;
+	private LocalDateTime fechaHora10 = LocalDateTime.of(2026, 9, MI_DIA, 10, 0);
+	private LocalDateTime fechaHora11 = LocalDateTime.of(2026, 9, MI_DIA, 11, 0);
+	private LocalDateTime fechaHora12 = LocalDateTime.of(2026, 9, MI_DIA, 12, 0);
 
 	@Before
 	public void inicializar() {
@@ -51,37 +54,53 @@ public class GestionCitasSteps {
 		servicioCitas = new ServicioCitasImpl(repositorioMecanicos, repositorioCitas,
 				proveedorFechaHora, servicioNotificaciones);
 
-		when(proveedorFechaHora.ahora()).thenReturn(LocalDateTime.of(2026, 9, 16, 8, 0));
+		excepcionCapturada = null;
+		citaResultado = null;
+
+		LocalDateTime relojSimulado = LocalDateTime.of(2026, 9, MI_DIA - 1, 8, 0);
+		lenient().when(proveedorFechaHora.ahora()).thenReturn(relojSimulado);
 	}
 
 	@Given("un mecanico {string} tiene una cita programada el dia {string} de 10:00 a 12:00")
 	public void un_mecanico_tiene_una_cita_programada(String nombre, String dia) {
+		mecanicoOcupado = new Mecanico();
 		mecanicoOcupado.setId(1L);
 		mecanicoOcupado.setNombre(nombre);
-		mecanicoOcupado.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+		mecanicoOcupado.setEspecialidad(TipoServicio.MANTENIMIENTO_LIGERO); // Especialidad requerida por el feature
 
-		// Creamos la cita que ocupa estrictamente de 10:00 a 12:00
-		Cita citaExistente = new Cita();
-		citaExistente.setId(100L);
-		citaExistente.setEstado(EstadoCita.PROGRAMADA);
-		citaExistente.setFechaHoraInicio(fechaHora10);
-		citaExistente.setTipoServicio(TipoServicio.REPARACION_MOTOR); // Servicio pesado/largo
+		// Cita 1 de 10:00 a 11:00
+		Cita cita10 = new Cita();
+		cita10.setId(100L);
+		cita10.setEstado(EstadoCita.PROGRAMADA);
+		cita10.setFechaHoraInicio(fechaHora10);
+		cita10.setTipoServicio(TipoServicio.MANTENIMIENTO_LIGERO);
+		cita10.setDuracionHoras(1);
+		cita10.setMecanico(mecanicoOcupado);
+
+		// Cita 2 de 11:00 a 12:00 (Completa el bloque de 10:00 a 12:00)
+		Cita cita11 = new Cita();
+		cita11.setId(101L);
+		cita11.setEstado(EstadoCita.PROGRAMADA);
+		cita11.setFechaHoraInicio(fechaHora11);
+		cita11.setTipoServicio(TipoServicio.MANTENIMIENTO_LIGERO);
+		cita11.setDuracionHoras(1);
+		cita11.setMecanico(mecanicoOcupado);
 
 		when(repositorioMecanicos.findById(1L)).thenReturn(Optional.of(mecanicoOcupado));
-		when(repositorioCitas.findByMecanicoIdAndEstado(1L, EstadoCita.PROGRAMADA))
-				.thenReturn(List.of(citaExistente));
+		when(repositorioCitas.findByMecanicoIdAndEstado(eq(1L), eq(EstadoCita.PROGRAMADA)))
+				.thenReturn(List.of(cita10, cita11));
 	}
 
 	@Given("que existe otro mecanico disponible")
 	public void que_existe_otro_mecanico_disponible() {
+		mecanicoLibre = new Mecanico();
 		mecanicoLibre.setId(2L);
 		mecanicoLibre.setNombre("Mecanico Libre");
 		mecanicoLibre.setEspecialidad(TipoServicio.MANTENIMIENTO_LIGERO);
 
 		when(repositorioMecanicos.findById(2L)).thenReturn(Optional.of(mecanicoLibre));
-		when(repositorioCitas.findByMecanicoIdAndEstado(2L, EstadoCita.PROGRAMADA))
+		when(repositorioCitas.findByMecanicoIdAndEstado(eq(2L), eq(EstadoCita.PROGRAMADA)))
 				.thenReturn(new ArrayList<>());
-
 		when(repositorioCitas.save(any(Cita.class))).thenAnswer(i -> i.getArguments()[0]);
 	}
 
@@ -108,6 +127,7 @@ public class GestionCitasSteps {
 	@When("intento agendar una cita con el mecanico {string} a las 11:00")
 	public void intento_agendar_a_las_11(String mecanico) {
 		try {
+			// Intenta agendar a las 11:00 con MANTENIMIENTO_LIGERO (choca con la cita de 11:00)
 			citaResultado = servicioCitas.agendarCita(1L, "PON-921", TipoServicio.MANTENIMIENTO_LIGERO, fechaHora11);
 		} catch (Exception e) {
 			excepcionCapturada = e;
@@ -124,6 +144,7 @@ public class GestionCitasSteps {
 	public void intento_agendar_a_las_12(String mecanico) {
 		try {
 			when(repositorioCitas.save(any(Cita.class))).thenAnswer(i -> i.getArguments()[0]);
+			// A las 12:00 con MANTENIMIENTO_LIGERO (pasa sin error de especialidad y es contigua)
 			citaResultado = servicioCitas.agendarCita(1L, "PON-921", TipoServicio.MANTENIMIENTO_LIGERO, fechaHora12);
 		} catch (Exception e) {
 			excepcionCapturada = e;
